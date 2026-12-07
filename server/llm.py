@@ -1,4 +1,5 @@
 """Cliente minimo de OpenRouter (API compatible con OpenAI) para generar recetas."""
+import json
 import logging
 import os
 import time
@@ -28,7 +29,22 @@ def _models():
     return out
 
 
-def chat(prompt, system=None, retries=1, timeout=30, budget=50, max_tokens=1500):
+def _post(headers, payload, deadline):
+    """POST con plazo total real: lee en streaming y corta al vencer `deadline`."""
+    r = requests.post(API_URL, headers=headers, json=payload, timeout=(5, 30), stream=True)
+    status = r.status_code
+    body = bytearray()
+    try:
+        for chunk in r.iter_content(4096):
+            body += chunk
+            if time.monotonic() > deadline:
+                raise requests.Timeout("plazo agotado")
+    finally:
+        r.close()
+    return status, bytes(body).decode("utf-8", "replace")
+
+
+def chat(prompt, system=None, retries=1, timeout=30, budget=45, max_tokens=1500):
     """Pide una respuesta al LLM sin superar `budget` segundos en total (Vercel corta a 60 s)."""
     deadline = time.monotonic() + budget
     key = os.getenv("OPENROUTER_API_KEY")
@@ -45,27 +61,29 @@ def chat(prompt, system=None, retries=1, timeout=30, budget=50, max_tokens=1500)
             remaining = deadline - time.monotonic()
             if remaining < 5:
                 raise LLMError("El modelo está tardando demasiado, intenta de nuevo")
+            payload = {
+                "model": model,
+                "messages": messages,
+                "temperature": 0.4,
+                "max_tokens": max_tokens,
+                "reasoning": {"effort": "low"},
+            }
             try:
-                r = requests.post(
-                    API_URL,
-                    headers=headers,
-                    json={"model": model, "messages": messages, "temperature": 0.4, "max_tokens": max_tokens, "reasoning": {"effort": "low"}},
-                    timeout=min(timeout, remaining),
-                )
+                status, body = _post(headers, payload, min(deadline, time.monotonic() + timeout))
             except requests.RequestException as e:
-                log.warning("llm %s: error de red %s", model, type(e).__name__)
+                log.warning("llm %s: %s", model, type(e).__name__)
                 break  # probar siguiente modelo
-            log.warning("llm %s -> HTTP %s %.0fs restantes", model, r.status_code, deadline - time.monotonic())
-            if r.status_code == 429:
+            log.warning("llm %s -> HTTP %s %.0fs restantes", model, status, deadline - time.monotonic())
+            if status == 429:
                 break  # rate limit del proveedor: probar de inmediato el siguiente modelo
-            if r.status_code >= 500:
+            if status >= 500:
                 time.sleep(min(1.5, max(0, deadline - time.monotonic() - 5)))
                 continue
-            if r.status_code != 200:
-                log.warning("llm %s: %s", model, r.text[:200])
+            if status != 200:
+                log.warning("llm %s: %s", model, body[:200])
                 break
             try:
-                text = r.json()["choices"][0]["message"]["content"]
+                text = json.loads(body, strict=False)["choices"][0]["message"]["content"]
             except (KeyError, IndexError, ValueError):
                 log.warning("llm %s: respuesta sin choices", model)
                 break

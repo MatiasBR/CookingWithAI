@@ -31,7 +31,7 @@ def build_prompt(ingredients, use_rag=False):
     base = (
         f"Dame una receta sencilla con los siguientes ingredientes: {', '.join(ingredients)}. "
         "Evita incluir elementos no relacionados o creativos. Divide la respuesta en 4 categorias "
-        "que comiencen exactamente con estas palabras: 'Titulo:', 'Ingredientes:', 'Preparación:' y 'Consejos:'."
+        "que comiencen exactamente con estas palabras: 'Titulo:', 'Ingredientes:', 'Preparación:' y 'Consejos:'. Responde solo con la receta, sin introducción ni cierre."
     )
     if use_rag:
         ex = _examples(ingredients)

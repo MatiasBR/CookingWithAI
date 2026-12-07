@@ -18,6 +18,7 @@ const clean = (line) =>
 export function parseRecipe(text = '') {
   const result = { title: '', ingredients: [], steps: [], tips: [] };
   let section = null;
+  let fallbackTitle = '';
 
   const push = (key, value) => {
     if (!value) return;
@@ -35,9 +36,10 @@ export function parseRecipe(text = '') {
       push(section, m[2].trim());
     } else if (section) {
       push(section, line);
-    } else if (!result.title) {
-      result.title = line;
+    } else if (!fallbackTitle) {
+      fallbackTitle = line; // solo si el modelo no marca un 'Título:' explícito
     }
   }
+  if (!result.title) result.title = fallbackTitle;
   return result;
 }

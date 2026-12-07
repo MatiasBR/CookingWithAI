@@ -166,3 +166,34 @@ def test_onnx_detector_runs():
     labels = _load()["labels"]
     assert set(labels) == set(ORDER)
     assert all(i in sum(labels.values(), []) for i in result)
+
+
+# --- cliente LLM ---
+def test_llm_falls_back_on_429_and_empty(monkeypatch):
+    import json
+
+    import llm
+
+    monkeypatch.setenv("OPENROUTER_API_KEY", "k")
+    monkeypatch.setenv("OPENROUTER_MODEL", "a")
+    monkeypatch.setenv("OPENROUTER_FALLBACK_MODEL", "b,c")
+    ok = json.dumps({"choices": [{"message": {"content": "Titulo: X"}}]})
+    empty = json.dumps({"choices": [{"message": {"content": None}}]})
+    calls = []
+
+    def fake_post(headers, payload, deadline):
+        calls.append(payload["model"])
+        return {"a": (429, "{}"), "b": (200, empty), "c": (200, ok)}[payload["model"]]
+
+    monkeypatch.setattr(llm, "_post", fake_post)
+    assert llm.chat("hola") == "Titulo: X"
+    assert calls == ["a", "b", "c"]
+
+
+def test_llm_all_fail(monkeypatch):
+    import llm
+
+    monkeypatch.setenv("OPENROUTER_API_KEY", "k")
+    monkeypatch.setattr(llm, "_post", lambda *a: (429, "{}"))
+    with pytest.raises(LLMError):
+        llm.chat("hola")
