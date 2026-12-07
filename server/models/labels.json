@@ -1,0 +1,62 @@
+{
+ "v1": [
+  "anquito",
+  "apio",
+  "berenjena",
+  "cebolla",
+  "cebolla morada",
+  "choclo",
+  "coliflor",
+  "huevo",
+  "lechuga",
+  "papa",
+  "pimiento amarillo",
+  "pimiento rojo",
+  "pimiento verde",
+  "remolacha"
+ ],
+ "v2": [
+  "ajo",
+  "arveja",
+  "batata",
+  "brocoli",
+  "cebolla de verdeo",
+  "espinaca",
+  "palta",
+  "pepino",
+  "rabanito",
+  "repollo morado",
+  "tomate",
+  "zanahoria",
+  "zapallito"
+ ],
+ "f": [
+  "aceituna",
+  "ananá",
+  "banana",
+  "cereza",
+  "durazno",
+  "frutilla",
+  "jengibre",
+  "kiwi",
+  "limón",
+  "manzana",
+  "naranja",
+  "pera",
+  "sandía"
+ ],
+ "carnes": [
+  "alita",
+  "chinchulin",
+  "chorizo",
+  "costeleta de cerdo",
+  "hamburguesa",
+  "milanesa",
+  "morcilla",
+  "pan",
+  "pata-muslo",
+  "pechuga",
+  "pollo",
+  "riñon"
+ ]
+}

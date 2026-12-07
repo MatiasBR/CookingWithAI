@@ -1,0 +1,20 @@
+.body {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-3);
+  text-align: center;
+}
+
+.qr {
+  padding: var(--sp-3);
+  background: #fff;
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-sm);
+  line-height: 0;
+}
+
+.url {
+  font-size: var(--fs-sm);
+  color: var(--c-muted);
+  word-break: break-all;
+}

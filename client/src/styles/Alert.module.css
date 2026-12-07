@@ -1,0 +1,24 @@
+.alert {
+  padding: var(--sp-3) var(--sp-4);
+  border-radius: var(--r-md);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  border: 1px solid transparent;
+}
+
+.error {
+  color: var(--c-error);
+  background: var(--c-error-bg);
+  border-color: #efc2bc;
+}
+
+.success {
+  color: var(--c-success);
+  background: var(--c-success-bg);
+  border-color: #bfdcc4;
+}
+
+.info {
+  color: var(--c-muted);
+  background: var(--c-bg-deep);
+}

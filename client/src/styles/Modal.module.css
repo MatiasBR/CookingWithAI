@@ -1,0 +1,62 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  padding: var(--sp-3);
+  background: var(--c-overlay);
+  animation: fade 0.2s ease;
+}
+
+.dialog {
+  position: relative;
+  width: min(26rem, 100%);
+  max-height: calc(100dvh - 2 * var(--sp-3));
+  overflow-y: auto;
+  padding: var(--sp-5);
+  background: var(--c-surface-warm);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-lg);
+  animation: pop 0.2s ease;
+}
+
+.wide {
+  width: min(64rem, 100%);
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+  margin-bottom: var(--sp-4);
+  padding-right: var(--tap);
+}
+
+.close {
+  position: absolute;
+  top: var(--sp-2);
+  right: var(--sp-2);
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  font-size: 1.4rem;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--c-muted);
+  z-index: 2;
+}
+
+.close:hover {
+  background: var(--c-bg-deep);
+  color: var(--c-text);
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+}
+
+@keyframes pop {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
