@@ -1,73 +1,66 @@
-# 🍰 **Cooking With AI** 
+# 🍰 Cooking With AI — v2
 
-> 🚧 **Proyecto en desarrollo**  
-> Este proyecto **NO** está finalizado en su totalidad. ¡Mantente al tanto para futuras actualizaciones y mejoras! 
+> **Sacale una foto a tu heladera y recibí una receta.**
+> Esta es mi nueva versión de Cooking With AI, rehecha de punta a punta y publicada para que la pruebes.
 
----
+### 👉 **[Probala acá: cooking-with-ai.vercel.app](https://cooking-with-ai.vercel.app)**
 
-## 👥 **Equipo de desarrollo**
-- **Bavera, Guillermo**
-- **Bricco, Matias**
-- **Conti, Bruno**
-- **Gonzalez, Juan Cruz**
-- **Mezzano, Joaquin**
-- **Vollenweider, Erich**
+> ℹ️ Usa modelos de IA gratuitos, así que la primera receta puede tardar unos segundos (hasta ~20 s) o pedirte reintentar si el proveedor está saturado.
 
 ---
 
-## 📖 **Descripción**
-Cooking With AI utiliza **inteligencia artificial** para analizar imágenes de ingredientes alimenticios, identificarlos y generar recetas basadas en ellos. A través del procesamiento de imágenes y modelos de lenguaje, el sistema puede reconocer ingredientes en una foto y sugerir recetas que los incluyan. ¡Así, puedes crear platos deliciosos y adaptados a los ingredientes que ya tienes en casa! 🥕🍅🍲
+## ✨ Qué hace
+1. **Subí fotos** de tus ingredientes (o escribilos a mano).
+2. **Detecta** los ingredientes con un modelo de visión propio (verduras, frutas y carnes).
+3. **Elegís** cuáles usar; podés pedir **solo recetas argentinas**.
+4. **Te genera la receta** (título, ingredientes, preparación y consejos), que podés **guardar en tu recetario**, hojear en un **libro interactivo** y **descargar en PDF**.
 
-## 💡 **Motivación**
-Este proyecto surge de la necesidad de:
-- **Facilitar la planificación de comidas**
-- **Reducir el desperdicio alimentario**  
+Funciona en celular y escritorio, con cuentas de usuario y recetario personal.
 
-Muchas personas tienen ingredientes en casa, pero no siempre saben cómo combinarlos. Esta aplicación simplifica la creación de recetas, promoviendo una alimentación creativa y evitando que los alimentos se desperdicien. ♻️
+## 🆕 Qué cambió respecto a la v1
+La v1 (release 0.8) corría solo en una notebook: TensorFlow + 75 MB de modelos + Ollama local. En esta versión:
 
-## 🎯 **Objetivo**
-El objetivo de Cooking With AI es desarrollar una aplicación que permita a los usuarios:
-- **Obtener sugerencias de recetas** a partir de los ingredientes detectados en imágenes
-- **Aprovechar técnicas de IA** como el reconocimiento de imágenes para ofrecer soluciones prácticas
+| | v1 | **v2** |
+|---|---|---|
+| Detección de ingredientes | 4 modelos Keras, TensorFlow | **1 modelo ONNX de 22 MB** (backbone compartido), ~4 ms por imagen, mismas predicciones (diferencia ≈ 1e-6) |
+| Generación de recetas | Gemma2 vía Ollama local | **LLM gratuito vía OpenRouter**, con cadena de modelos de respaldo y límite de tiempo |
+| Infraestructura | Solo local | **Online en Vercel** (frontend estático + API serverless en Python) |
+| Frontend | Un componente de 557 líneas | Componentes y hooks, diseño responsive, accesible (modales, foco, teclado) |
+| Seguridad | Clave por defecto, `debug=True`, sin validación | Validación de entradas, errores genéricos, CORS restringido, sesión por cookie firmada |
+| Calidad | 1 archivo de tests | 20 tests de backend + lint y build del cliente |
 
-## 🔧 **Tecnologías utilizadas**
-- [React](https://es.react.dev/) + [Vite](https://vite.dev/) ⚛️
-- [Flask](https://flask.palletsprojects.com/en/stable/) 🌐 + SQLAlchemy (SQLite local / Postgres en producción)
-- [ONNX Runtime](https://onnxruntime.ai) 🧠 — detección de ingredientes (MobileNetV2, 22 MB)
-- [OpenRouter](https://openrouter.ai) — generación de recetas con un modelo gratuito (`:free`)
-- [Vercel](https://vercel.com) — deploy (frontend estático + función Python)
+## 🧱 Cómo está hecho
+```
+Navegador (React + Vite)
+   │  /api/*
+   ▼
+Función serverless (Flask)
+   ├─ ONNX Runtime ........ detecta ingredientes en fotos
+   ├─ OpenRouter .......... genera la receta (modelos :free con respaldo)
+   └─ SQLAlchemy .......... usuarios y recetario (Postgres)
+```
+- **Frontend:** React 18, Vite, CSS Modules.
+- **Backend:** Flask, SQLAlchemy, fpdf2 (PDF), bcrypt.
+- **IA:** MobileNetV2 entrenado por el equipo exportado a ONNX + LLM por API.
+- **Deploy:** Vercel.
+
+## 👥 Equipo (proyecto universitario original)
+Bavera, Guillermo · **Bricco, Matias** · Conti, Bruno · Gonzalez, Juan Cruz · Mezzano, Joaquin · Vollenweider, Erich
+
+La v2 (rediseño, migración a ONNX/OpenRouter, deploy y frontend) es obra de **Matias Bricco**. La versión original queda en el commit `fc92531` (Release 0.8).
 
 ---
 
-## 🚀 **Instalación local**
-Requisitos: Node 18+ y Python 3.10+.
-
+## 🛠️ Correrlo localmente (opcional)
 ```bash
 # Backend
-cd server
-python3 -m venv .venv && source .venv/bin/activate
+cd server && python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp ../.env.example .env        # completar OPENROUTER_API_KEY y SECRET_KEY
-python app.py                  # http://127.0.0.1:5000
+cp ../.env.example .env      # completar OPENROUTER_API_KEY (gratis en openrouter.ai/keys) y SECRET_KEY
+python app.py                # http://127.0.0.1:5001
 
 # Frontend (otra terminal)
-cd client
-npm install
-echo "VITE_API_URL=http://localhost:5000" > .env
-npm run dev                    # http://localhost:5173
+cd client && npm install
+echo "VITE_API_URL=http://localhost:5001" > .env && npm run dev
 ```
-
-La API key gratuita de OpenRouter se crea en https://openrouter.ai/keys.
-
-## ☁️ **Deploy en Vercel**
-1. `vercel link` en la raíz del repo.
-2. Cargar variables (`vercel env add NOMBRE production`): `SECRET_KEY`, `OPENROUTER_API_KEY`, `DATABASE_URL` (Postgres, p. ej. Neon desde el Marketplace) y `VITE_API_URL=/api`.
-3. `vercel` (preview) y `vercel --prod`.
-
-El frontend se sirve estático y la API corre en `api/index.py` bajo `/api` (mismo dominio, sin CORS).
-
-## 🧪 **Tests**
-```bash
-cd server && pytest tests
-cd client && npm run lint && npm run build
-```
+Tests: `cd server && pytest tests` · `cd client && npm run lint && npm run build`.
