@@ -20,3 +20,8 @@ build/
 *.egg-info/
 
 flask_session/
+# Vercel / env
+.vercel
+.env.*
+!.env.example
+server/database/database.db

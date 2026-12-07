@@ -1,100 +1,58 @@
-from flask import Blueprint, request, jsonify, session
-from database.models import Users, Recetas
+from flask import Blueprint, jsonify, request, session
+
 from database import db
-from utils.helpers import parse_receta
+from database.models import Recetas, Users
+from utils.text import parse_receta
 
-recipes_bp = Blueprint('recipes', __name__)
+recipes_bp = Blueprint("recipes", __name__)
 
-@recipes_bp.route('/guardar_receta', methods=['POST'])
+
+def current_user():
+    if not session.get("logged_in"):
+        return None
+    return db.session.get(Users, session.get("user_id"))
+
+
+def save_recipe(user, text):
+    titulo = parse_receta(text)
+    if not titulo:
+        return None
+    receta = Recetas(titulo=titulo, descripcion=text, user_id=user.id)
+    db.session.add(receta)
+    db.session.commit()
+    return receta
+
+
+@recipes_bp.route("/guardar_receta", methods=["POST"])
 def guardar_receta():
-    try:
-        data = request.get_json()
-        response = data.get('response')
-
-        if not response:
-            return jsonify({'error': 'No se recibió ninguna receta para guardar'}), 400
-
-        user_id = session.get('user_id')
-        if not user_id:
-            return jsonify({'error': 'Usuario no está logueado'}), 401
-
-        user = Users.query.get(user_id)
-        if not user:
-            return jsonify({'error': 'Usuario no encontrado'}), 404
-
-        titulo = parse_receta(response)
-        if not titulo:
-            return jsonify({'error': 'No se pudo extraer el título de la receta'}), 400
-
-        nueva_receta = Recetas(titulo=titulo, descripcion=response, user_id=user.id)
-        db.session.add(nueva_receta)
-        db.session.commit()
-
-        return jsonify({'message': 'Receta guardada exitosamente'}), 200
-
-    except Exception as e:
-        print(f"Error al guardar receta: {str(e)}")  # Imprime el error en la consola del servidor
-        return jsonify({'error': str(e)}), 500
-    
-@recipes_bp.route('/eliminar_ultima_receta', methods=['DELETE'])
-def eliminar_ultima_receta():
-    try:
-        user_id = session.get('user_id')
-        if not user_id:
-            return jsonify({'error': 'Usuario no está logueado'}), 401
-
-        user = Users.query.get(user_id)
-        if not user:
-            return jsonify({'error': 'Usuario no encontrado'}), 404
-
-        # Obtener la última receta del usuario
-        ultima_receta = Recetas.query.filter_by(user_id=user.id).order_by(Recetas.id.desc()).first()
-        if not ultima_receta:
-            return jsonify({'error': 'No se encontraron recetas para este usuario'}), 404
-
-        # Eliminar la última receta
-        db.session.delete(ultima_receta)
-        db.session.commit()
-
-        return jsonify({'message': 'Última receta eliminada exitosamente'}), 200
-
-    except Exception as e:
-        print(f"Error al eliminar la última receta: {str(e)}")  # Imprime el error en la consola del servidor
-        return jsonify({'error': str(e)}), 500
-
-
-@recipes_bp.route('/get_recipes', methods=['GET'])
-def get_recipes():
-    if 'logged_in' not in session or not session['logged_in']:
-        return jsonify({'error': 'No hay usuario logeado'}), 401
-
-    user_id = session.get('user_id')
-    user = Users.query.get(user_id)
-
+    text = (request.get_json(silent=True) or {}).get("response")
+    if not text or not isinstance(text, str) or len(text) > 20000:
+        return jsonify({"error": "No se recibió ninguna receta para guardar"}), 400
+    user = current_user()
     if not user:
-        return jsonify({'error': 'Usuario no encontrado'}), 404
+        return jsonify({"error": "Usuario no está logueado"}), 401
+    if not save_recipe(user, text):
+        return jsonify({"error": "No se pudo extraer el título de la receta"}), 400
+    return jsonify({"message": "Receta guardada exitosamente"}), 200
 
-    recetas = Recetas.query.filter_by(user_id=user_id).all()
 
+@recipes_bp.route("/get_recipes", methods=["GET"])
+def get_recipes():
+    user = current_user()
+    if not user:
+        return jsonify({"error": "No hay usuario logeado"}), 401
+    recetas = Recetas.query.filter_by(user_id=user.id).order_by(Recetas.id).all()
     if not recetas:
-        return jsonify({'error': 'El usuario no tiene recetas guardadas'}), 404
+        return jsonify({"error": "El usuario no tiene recetas guardadas"}), 404
+    return jsonify({
+        "message": "Recetas obtenidas correctamente",
+        "recetas": [{"id": r.id, "titulo": r.titulo, "descripcion": r.descripcion} for r in recetas],
+    }), 200
 
-    recetas_dic = [
-        {
-            'id': recetas.id,
-            'titulo': recetas.titulo,
-            'descripcion': recetas.descripcion,
-        } for recetas in recetas
-    ]
 
-    return jsonify({'message': 'Recetas obtenidas correctamente', 'recetas': recetas_dic}), 200
-
-@recipes_bp.route('/count-recetas', methods=['GET'])
+@recipes_bp.route("/count-recetas", methods=["GET"])
 def count_recetas():
-    user_id = session.get('user_id')
-    if not user_id:
-        return jsonify({'error': 'Usuario no está logueado'}), 401
-
-    count = Recetas.query.filter_by(user_id=user_id).count()
-    count = count + 2
-    return jsonify({'count': count})
+    user = current_user()
+    if not user:
+        return jsonify({"error": "Usuario no está logueado"}), 401
+    return jsonify({"count": Recetas.query.filter_by(user_id=user.id).count()})
