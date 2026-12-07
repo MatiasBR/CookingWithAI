@@ -1,9 +1,11 @@
 """Cliente minimo de OpenRouter (API compatible con OpenAI) para generar recetas."""
+import logging
 import os
 import time
 
 import requests
 
+log = logging.getLogger("llm")
 API_URL = "https://openrouter.ai/api/v1/chat/completions"
 
 
@@ -50,20 +52,25 @@ def chat(prompt, system=None, retries=1, timeout=30, budget=50, max_tokens=1500)
                     json={"model": model, "messages": messages, "temperature": 0.4, "max_tokens": max_tokens, "reasoning": {"effort": "low"}},
                     timeout=min(timeout, remaining),
                 )
-            except requests.RequestException:
+            except requests.RequestException as e:
+                log.warning("llm %s: error de red %s", model, type(e).__name__)
                 break  # probar siguiente modelo
+            log.warning("llm %s -> HTTP %s %.0fs restantes", model, r.status_code, deadline - time.monotonic())
             if r.status_code == 429:
                 break  # rate limit del proveedor: probar de inmediato el siguiente modelo
             if r.status_code >= 500:
                 time.sleep(min(1.5, max(0, deadline - time.monotonic() - 5)))
                 continue
             if r.status_code != 200:
+                log.warning("llm %s: %s", model, r.text[:200])
                 break
             try:
                 text = r.json()["choices"][0]["message"]["content"]
             except (KeyError, IndexError, ValueError):
+                log.warning("llm %s: respuesta sin choices", model)
                 break
             if text and text.strip():
                 return text.strip()
+            log.warning("llm %s: contenido vacio", model)
             break
     raise LLMError("El modelo no pudo generar la receta, intenta de nuevo")

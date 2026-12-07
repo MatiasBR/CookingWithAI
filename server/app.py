@@ -1,3 +1,4 @@
+import logging
 import os
 
 from flask import jsonify
@@ -5,6 +6,7 @@ from flask import jsonify
 from database import create_app
 from routes import init_routes
 
+logging.basicConfig(level=logging.INFO)
 app = create_app(os.getenv("FLASK_CONFIG") or "default")
 init_routes(app)
 
