@@ -1,0 +1,50 @@
+.row {
+  display: flex;
+  justify-content: flex-end;
+  animation: pop 0.2s ease-out;
+}
+
+.bubble {
+  display: grid;
+  gap: var(--sp-2);
+  max-width: min(32rem, 90%);
+  padding: var(--sp-3) var(--sp-4);
+  color: #fff;
+  background: var(--c-primary);
+  border-radius: var(--r-lg) var(--r-lg) var(--r-sm, 0.25rem) var(--r-lg);
+  overflow-wrap: anywhere;
+}
+
+.bubble p {
+  margin: 0;
+}
+
+.photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.photos img {
+  display: block;
+  width: 5rem;
+  height: 5rem;
+  object-fit: cover;
+  border-radius: var(--r-md);
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row {
+    animation: none;
+  }
+}

@@ -8,7 +8,7 @@ y genera recetas con un modelo gratuito de [OpenRouter](https://openrouter.ai).
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt pytest
 cp ../.env.example .env   # completar OPENROUTER_API_KEY y SECRET_KEY
-python app.py             # http://127.0.0.1:5000
+python app.py             # http://127.0.0.1:5001
 pytest tests
 ```
 

@@ -17,7 +17,9 @@ def _models():
     return [primary] + ([fallback] if fallback and fallback != primary else [])
 
 
-def chat(prompt, system=None, retries=2, timeout=45):
+def chat(prompt, system=None, retries=1, timeout=30, budget=50, max_tokens=900):
+    """Pide una respuesta al LLM sin superar `budget` segundos en total (Vercel corta a 60 s)."""
+    deadline = time.monotonic() + budget
     key = os.getenv("OPENROUTER_API_KEY")
     if not key:
         raise LLMError("OPENROUTER_API_KEY no configurada")
@@ -29,17 +31,20 @@ def chat(prompt, system=None, retries=2, timeout=45):
 
     for model in _models():
         for attempt in range(retries + 1):
+            remaining = deadline - time.monotonic()
+            if remaining < 5:
+                raise LLMError("El modelo está tardando demasiado, intenta de nuevo")
             try:
                 r = requests.post(
                     API_URL,
                     headers=headers,
-                    json={"model": model, "messages": messages, "temperature": 0.4},
-                    timeout=timeout,
+                    json={"model": model, "messages": messages, "temperature": 0.4, "max_tokens": max_tokens},
+                    timeout=min(timeout, remaining),
                 )
             except requests.RequestException:
                 break  # probar siguiente modelo
             if r.status_code == 429 or r.status_code >= 500:
-                time.sleep(1.5 * (attempt + 1))
+                time.sleep(min(1.5 * (attempt + 1), max(0, deadline - time.monotonic() - 5)))
                 continue
             if r.status_code != 200:
                 break

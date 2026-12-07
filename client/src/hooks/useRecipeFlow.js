@@ -32,6 +32,7 @@ export default function useRecipeFlow({ onSaved, onAuthRequired } = {}) {
     try {
       const found = await api.detectIngredients(files, trimmed);
       setIngredients(found);
+      setSelected(found); // todos marcados por defecto; el usuario desmarca
       setStage('selecting');
     } catch (err) {
       setError(err.message);

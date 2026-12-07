@@ -8,7 +8,7 @@ export default function IngredientPicker({ ingredients, selected, onToggle, useR
         <p className={styles.empty}>No se detectaron ingredientes. Probá con otra foto o escribilos a mano.</p>
       ) : (
         <>
-          <p className={styles.hint}>Tocá los que quieras usar en tu receta.</p>
+          <p className={styles.hint}>Desmarcá los que no quieras usar en tu receta.</p>
           <ul className={styles.chips}>
             {ingredients.map((name) => {
               const on = selected.includes(name);

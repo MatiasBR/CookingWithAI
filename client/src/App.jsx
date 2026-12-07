@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import * as api from './api';
 import useRecipeFlow from './hooks/useRecipeFlow';
 import useImageFiles from './hooks/useImageFiles';
@@ -10,6 +10,7 @@ import IngredientPicker from './components/IngredientPicker';
 import RecipeView from './components/RecipeView';
 import LoadingSpinner from './components/LoadingSpinner';
 import Alert from './components/Alert';
+import UserBubble from './components/UserBubble';
 import { MenuIcon } from './components/Icons';
 import styles from './styles/App.module.css';
 
@@ -21,7 +22,10 @@ export default function App() {
   const [recipeCount, setRecipeCount] = useState(null);
   const [countTick, setCountTick] = useState(0);
   const [text, setText] = useState('');
-  const { images, files, addFiles, removeFile } = useImageFiles();
+  const { images, files, addFiles, removeFile, clear } = useImageFiles();
+  const [sent, setSent] = useState(null); // { text, photos } del último envío
+  const contentRef = useRef(null);
+  const sentUrls = useRef([]);
 
   const openLogin = useCallback(() => setAuthMode('login'), []);
   const refreshCount = useCallback(() => setCountTick((t) => t + 1), []);
@@ -60,6 +64,29 @@ export default function App() {
     setLoggedIn(false);
     setSidebarOpen(false);
     setAuthMode('login');
+  };
+
+  useEffect(() => () => sentUrls.current.forEach((u) => URL.revokeObjectURL(u)), []);
+
+  // Lleva la vista al contenido nuevo (spinner, ingredientes, receta, error)
+  useEffect(() => {
+    const el = contentRef.current;
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
+  }, [flow.stage, flow.error]);
+
+  const handleSubmit = () => {
+    const trimmed = text.trim();
+    if (files.length === 0 && !trimmed) {
+      flow.detect([], '');
+      return;
+    }
+    sentUrls.current.forEach((u) => URL.revokeObjectURL(u));
+    const photos = files.map((f) => ({ url: URL.createObjectURL(f) }));
+    sentUrls.current = photos.map((p) => p.url);
+    setSent({ text: trimmed, photos });
+    flow.detect(files, trimmed);
+    setText('');
+    clear();
   };
 
   const busy = flow.stage === 'detecting' || flow.stage === 'generating';
@@ -102,9 +129,11 @@ export default function App() {
           </div>
         </header>
 
-        <main className={styles.content}>
+        <main className={styles.content} ref={contentRef}>
           <div className={styles.column}>
-            {flow.stage === 'idle' && !flow.error && (
+            {sent && <UserBubble text={sent.text} photos={sent.photos} />}
+
+            {flow.stage === 'idle' && !flow.error && !sent && (
               <section className={styles.welcome}>
                 <h2>¿Qué cocinamos hoy?</h2>
                 <ol>
@@ -151,7 +180,7 @@ export default function App() {
             images={images}
             onAddFiles={addFiles}
             onRemoveImage={removeFile}
-            onSubmit={() => flow.detect(files, text)}
+            onSubmit={handleSubmit}
             disabled={busy}
           />
         </footer>

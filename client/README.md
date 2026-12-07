@@ -5,7 +5,7 @@ SPA en React 18 + Vite. El usuario sube fotos o escribe ingredientes, elige cuá
 ## Requisitos
 
 - Node.js 18+
-- Backend de `server/` corriendo (por defecto en `http://localhost:5000`)
+- Backend de `server/` corriendo (por defecto en `http://localhost:5001`)
 
 ## Uso
 
@@ -21,7 +21,7 @@ npm run build          # build de producción en dist/
 
 | Variable        | Por defecto             | Descripción                    |
 | --------------- | ----------------------- | ------------------------------ |
-| `VITE_API_URL`  | `http://localhost:5000` | URL base del backend (sin `/`) |
+| `VITE_API_URL`  | `http://localhost:5001` | URL base del backend (sin `/`) |
 
 El QR para abrir la app desde el celular usa `window.location.origin`; para que funcione en la red local, abrí la app con la IP de tu equipo y no con `localhost`.
 
