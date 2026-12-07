@@ -1,21 +1,10 @@
-// LoadingSpinner.jsx
-import React from "react";
-import styles from "../styles/ChatWithAI.module.css";
+import styles from '../styles/LoadingSpinner.module.css';
 
-const LoadingSpinner = () => {
+export default function LoadingSpinner({ label = 'Cocinando…' }) {
   return (
-    <div className={styles.spinner}>
-      <span>C</span>
-      <span>O</span>
-      <span>C</span>
-      <span>I</span>
-      <span>N</span>
-      <span>A</span>
-      <span>N</span>
-      <span>D</span>
-      <span>O</span>
+    <div className={styles.wrap} role="status" aria-live="polite">
+      <span className={styles.pot} aria-hidden="true" />
+      <span>{label}</span>
     </div>
   );
-};
-
-export default LoadingSpinner;
+}

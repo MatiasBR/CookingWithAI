@@ -31,108 +31,43 @@ El objetivo de Cooking With AI es desarrollar una aplicación que permita a los 
 - **Aprovechar técnicas de IA** como el reconocimiento de imágenes para ofrecer soluciones prácticas
 
 ## 🔧 **Tecnologías utilizadas**
-- [Ollama](https://ollama.com) 🧠
-- [Python3](https://www.python.org/) 🐍
-- [Flask](https://flask.palletsprojects.com/en/stable/) 🌐
-- [React](https://es.react.dev/) ⚛️
+- [React](https://es.react.dev/) + [Vite](https://vite.dev/) ⚛️
+- [Flask](https://flask.palletsprojects.com/en/stable/) 🌐 + SQLAlchemy (SQLite local / Postgres en producción)
+- [ONNX Runtime](https://onnxruntime.ai) 🧠 — detección de ingredientes (MobileNetV2, 22 MB)
+- [OpenRouter](https://openrouter.ai) — generación de recetas con un modelo gratuito (`:free`)
+- [Vercel](https://vercel.com) — deploy (frontend estático + función Python)
 
 ---
 
-## 🚀 **Instalación (Linux)**
-> **Nota**: todos los pasos siguientes deben ejecutarse en la terminal.
+## 🚀 **Instalación local**
+Requisitos: Node 18+ y Python 3.10+.
 
-### 1. Actualizar el sistema
 ```bash
-sudo apt update && sudo apt upgrade
-```
-
-### 2. Instalar las dependencias necesarias
-#### 🧰 Ollama
-```bash
-curl -fsSL https://ollama.com/install.sh | sh
-```
-
-#### 🐍 Python
-```bash
-sudo apt install python3 python3-venv python3-pip
-```
-
-#### 📦 Node.js
-```bash
-curl -fsSL https://deb.nodesource.com/setup_18.x | sudo -E bash -
-sudo apt install -y nodejs
-```
-
-### 3. Instalar el modelo Gemma2 de Ollama
-```bash
-ollama pull gemma2:2b
-```
-
-### 4. Clonar el repositorio
-#### Elige la ubicación donde deseas el proyecto y ejecuta:
-```bash
-git clone https://github.com/erichvollenweider/CookingWithAI.git
-```
-### 5. Crear el entorno virtual
-```bash
-cd /ruta/CookingWithAI/server
-python3 -m venv .venv
-```
-
-### 6. Configurar el entorno virtual
-```bash
-source .venv/bin/activate
+# Backend
+cd server
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-deactivate  # Salida del entorno virtual
-```
+cp ../.env.example .env        # completar OPENROUTER_API_KEY y SECRET_KEY
+python app.py                  # http://127.0.0.1:5000
 
-### 7. Instalar dependencias del cliente (React)
-#### En otra terminal, accede al cliente:
-```bash
-cd /ruta/CookingWithAI/client
+# Frontend (otra terminal)
+cd client
 npm install
+echo "VITE_API_URL=http://localhost:5000" > .env
+npm run dev                    # http://localhost:5173
 ```
 
-## 🏁 **Ejecucción del Proyecto**
+La API key gratuita de OpenRouter se crea en https://openrouter.ai/keys.
 
-### 1. Iniciar el servidor de Ollama
-#### Deja esta terminal abierta:
+## ☁️ **Deploy en Vercel**
+1. `vercel link` en la raíz del repo.
+2. Cargar variables (`vercel env add NOMBRE production`): `SECRET_KEY`, `OPENROUTER_API_KEY`, `DATABASE_URL` (Postgres, p. ej. Neon desde el Marketplace) y `VITE_API_URL=/api`.
+3. `vercel` (preview) y `vercel --prod`.
+
+El frontend se sirve estático y la API corre en `api/index.py` bajo `/api` (mismo dominio, sin CORS).
+
+## 🧪 **Tests**
 ```bash
-ollama serve
+cd server && pytest tests
+cd client && npm run lint && npm run build
 ```
-
-### 2. Iniciar el servidor de Python
-#### En otra terminal:
-```bash
-source .venv/bin/activate
-python3 app.py
-```
-> 💡 **¿Deseas habilitar el RAG?** Ve a la seccion ***Habilitar RAG*** para activar esta funcionalidad y luego regresa a este paso para continuar con la ejecución estándar.
-
-### 3. Iniciar el servidor de React
-#### En una tercera termina, ejecuta el cliente:
-```bash
-npm run dev  # Ejecución en localhost
-npm run dev -- --host  # Ejecución en localhost y red
-```
-
-## 🌐 **Acceder a la aplicacción**
-Abre tu navegador e ingresa la dirección IP proporcionada en la consola de NPM. ¡Estás listo para explorar Cooking With AI! 🎉
-
-## 🔎 **Habilitar RAG**
-El **RAG (Retrieval-Augmented Generation)** permite integrar capacidades avanzadas de recuperación de información para enriquecer las respuestas de Gemma2 con datos específicos, en este caso para dar recetas argentinas.  
-
-### Pasos para activar el RAG:
-#### 1. Descargar el modelo adicional de embeddings:
-```bash
-ollama pull nomic-embed-text
-```
-
-#### 2. Ejecutar el archivo encargado de generar la base de datos con los embeddings:
-```bash
-python3 gemma2_rag.py
-```
-
-#### 3. Regresa a la seccion ***Iniciar el servidor de Python*** para continuar con la configuración estándar.
-
-

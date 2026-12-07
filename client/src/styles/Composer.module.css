@@ -1,0 +1,127 @@
+.composer {
+  display: grid;
+  gap: var(--sp-2);
+  width: 100%;
+  max-width: 48rem;
+  margin: 0 auto;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-1);
+  background: var(--c-surface);
+  border: 1.5px solid var(--c-border);
+  border-radius: var(--r-pill);
+  box-shadow: var(--shadow-md);
+}
+
+.bar:focus-within {
+  border-color: var(--c-focus);
+}
+
+.iconBtn,
+.send {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  font-size: 1.25rem;
+  border: 0;
+  border-radius: var(--r-pill);
+}
+
+.iconBtn {
+  background: transparent;
+  color: var(--c-muted);
+}
+
+.iconBtn:hover {
+  background: var(--c-bg-deep);
+  color: var(--c-primary);
+}
+
+.send {
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+}
+
+.send:hover:not(:disabled) {
+  background: var(--c-primary-hover);
+}
+
+.send:disabled {
+  opacity: 0.55;
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 0 var(--sp-2);
+  border: 0;
+  background: transparent;
+}
+
+.input:focus-visible {
+  outline: none;
+}
+
+.input::placeholder {
+  color: var(--c-muted);
+}
+
+.strip {
+  display: flex;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: var(--sp-1) 0;
+  list-style: none;
+  overflow-x: auto;
+}
+
+.thumb {
+  position: relative;
+  flex: none;
+}
+
+.thumb img {
+  display: block;
+  width: 4.5rem;
+  height: 4.5rem;
+  object-fit: cover;
+  border-radius: var(--r-sm);
+  border: 2px solid var(--c-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.remove {
+  position: absolute;
+  top: -0.35rem;
+  right: -0.35rem;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  font-size: 0.8rem;
+  color: #fff;
+  background: var(--c-text);
+  border: 2px solid var(--c-surface);
+  border-radius: 50%;
+}
+
+/* Área táctil ampliada sin agrandar el botón visual */
+.remove::after {
+  content: '';
+  position: absolute;
+  inset: -0.6rem;
+}
+
+@media (min-width: 640px) {
+  .input {
+    padding: 0 var(--sp-3);
+  }
+}

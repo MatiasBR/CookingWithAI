@@ -1,0 +1,124 @@
+.picker {
+  display: grid;
+  gap: var(--sp-4);
+  padding: var(--sp-5);
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-sm);
+}
+
+.picker h2 {
+  font-family: var(--font-display);
+  font-size: var(--fs-lg);
+}
+
+.hint,
+.empty {
+  color: var(--c-muted);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  min-height: var(--tap);
+  padding: 0 var(--sp-4);
+  background: var(--c-bg-deep);
+  color: var(--c-text);
+  border: 2px solid transparent;
+  border-radius: var(--r-pill);
+  font-weight: 500;
+  transition: background-color 0.15s, border-color 0.15s;
+}
+
+.chip:hover {
+  border-color: var(--c-accent);
+}
+
+.chip.on {
+  background: var(--c-accent);
+  border-color: #c99a1d;
+  font-weight: 700;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-3);
+  width: fit-content;
+  min-height: var(--tap);
+  cursor: pointer;
+}
+
+.toggle input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.track {
+  position: relative;
+  flex: none;
+  width: 2.75rem;
+  height: 1.5rem;
+  background: #8a7767;
+  border-radius: var(--r-pill);
+  transition: background-color 0.2s;
+}
+
+.track::after {
+  content: '';
+  position: absolute;
+  top: 0.2rem;
+  left: 0.2rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  background: #fff;
+  border-radius: 50%;
+  transition: transform 0.2s;
+}
+
+.toggle input:checked + .track {
+  background: var(--c-leaf);
+}
+
+.toggle input:checked + .track::after {
+  transform: translateX(1.25rem);
+}
+
+.toggle input:focus-visible + .track {
+  outline: 3px solid var(--c-focus);
+  outline-offset: 2px;
+}
+
+.confirm {
+  min-height: var(--tap);
+  padding: 0 var(--sp-5);
+  background: var(--c-primary);
+  color: var(--c-on-primary);
+  border: 0;
+  border-radius: var(--r-pill);
+  font-weight: 700;
+}
+
+.confirm:hover:not(:disabled) {
+  background: var(--c-primary-hover);
+}
+
+.confirm:disabled {
+  opacity: 0.55;
+}
+
+@media (min-width: 640px) {
+  .confirm {
+    justify-self: start;
+  }
+}

@@ -1,219 +1,181 @@
-import React, { useState, useEffect } from "react";
-import "../styles/Book.css";
-import 'font-awesome/css/font-awesome.min.css';
-import { backendUrl } from "../config.js";
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import Modal from './Modal';
+import Alert from './Alert';
+import LoadingSpinner from './LoadingSpinner';
+import { ArrowLeftIcon, ArrowRightIcon } from './Icons';
+import useMediaQuery from '../hooks/useMediaQuery';
+import * as api from '../api';
+import { parseRecipe } from '../utils/recipe';
+import styles from '../styles/Book.module.css';
 
-const Book = ({ isModalOpen, closeModal, numOfPapers, maxLocation }) => {
+function RecipePage({ recipe }) {
+  const parsed = useMemo(() => parseRecipe(recipe.descripcion), [recipe.descripcion]);
+  const title = parsed.title || recipe.titulo;
+  return (
+    <div className={styles.recipePage}>
+      <h3>{title}</h3>
+      {parsed.ingredients.length > 0 && (
+        <>
+          <h4>Ingredientes</h4>
+          <ul>
+            {parsed.ingredients.map((x, i) => (
+              <li key={i}>{x}</li>
+            ))}
+          </ul>
+        </>
+      )}
+      {parsed.steps.length > 0 && (
+        <>
+          <h4>Preparación</h4>
+          <ol>
+            {parsed.steps.map((x, i) => (
+              <li key={i}>{x.replace(/^\d+[.)]\s*/, '')}</li>
+            ))}
+          </ol>
+        </>
+      )}
+      {parsed.tips.length > 0 && (
+        <>
+          <h4>Consejos</h4>
+          <ul>
+            {parsed.tips.map((x, i) => (
+              <li key={i}>{x}</li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Page({ page }) {
+  if (page.type === 'cover') return <img className={styles.coverImg} src="/tapa.png" alt="Tapa del recetario" />;
+  if (page.type === 'back') return <img className={styles.coverImg} src="/contratapa.png" alt="Contratapa del recetario" />;
+  if (page.type === 'blank') return null;
+  return <RecipePage recipe={page.recipe} />;
+}
+
+export default function Book({ onClose }) {
   const [recipes, setRecipes] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [currentLocation, setCurrentLocation] = useState(1);
-  const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
+  const [status, setStatus] = useState('loading'); // loading | ready | error
+  const [error, setError] = useState('');
+  const [position, setPosition] = useState(0); // desktop: hojas dadas vuelta; móvil: índice de página
+  const isSpread = useMediaQuery('(min-width: 900px)');
 
-  const updateIsMobile = () => setIsMobile(window.innerWidth <= 768);
-
-  useEffect(() => {
-    window.addEventListener("resize", updateIsMobile);
-    return () => window.removeEventListener("resize", updateIsMobile);
+  const load = useCallback(async () => {
+    setStatus('loading');
+    setError('');
+    try {
+      const list = await api.getRecipes();
+      // Eliminar duplicados por id
+      setRecipes([...new Map(list.map((r) => [r.id, r])).values()]);
+      setStatus('ready');
+    } catch (err) {
+      setError(err.status === 401 ? 'Iniciá sesión para ver tus recetas.' : err.message);
+      setStatus('error');
+    }
   }, []);
 
-  const openBook = () => {
-    document.querySelector("#book").style.transform = "translateX(50%)";
-    document.querySelector("#prev-btn").style.transform = "translateX(-360px)";
-    document.querySelector("#next-btn").style.transform = "translateX(360px)";
-  };
+  useEffect(() => {
+    load();
+  }, [load]);
 
-  const closeBook = (isAtBeginning) => {
-    const bookElement = document.querySelector("#book");
-    if (isAtBeginning) {
-      bookElement.style.transform = "translateX(0%)";
-    } else {
-      bookElement.style.transform = "translateX(100%)";
-    }
-    document.querySelector("#prev-btn").style.transform = "translateX(0px)";
-    document.querySelector("#next-btn").style.transform = "translateX(0px)";
-  };
+  // Portada + recetas + contraportada (= count + 2 páginas), con hoja en blanco si hace falta
+  const pages = useMemo(() => {
+    const list = [{ type: 'cover' }, ...recipes.map((recipe) => ({ type: 'recipe', recipe }))];
+    if ((list.length + 1) % 2 !== 0) list.push({ type: 'blank' });
+    list.push({ type: 'back' });
+    return list;
+  }, [recipes]);
 
-  const goNextPage = () => {
-    if (isMobile) {
-      if (currentLocation < recipes.length) {
-        setCurrentLocation((prev) => prev + 1);
-      }
-    } else {
-      if (currentLocation < maxLocation) {
-        const paper = document.querySelector(`#p${currentLocation}`);
-        if (paper) {
-          paper.classList.add("flipped");
-          paper.style.zIndex = currentLocation;
-        }
-        if (currentLocation === 1) openBook();
-        if (currentLocation === numOfPapers) closeBook(false);
-        setCurrentLocation((prev) => prev + 1);
-      }
-    }
-  };
+  const singlePages = useMemo(() => pages.filter((p) => p.type !== 'blank'), [pages]);
+  const sheetCount = pages.length / 2;
+  const max = isSpread ? sheetCount : singlePages.length - 1;
+  const pos = Math.min(position, max);
 
-  const goPrevPage = () => {
-    if (isMobile) {
-      if (currentLocation > 1) {
-        setCurrentLocation((prev) => prev - 1);
-      }
-    } else {
-      if (currentLocation > 1) {
-        const paper = document.querySelector(`#p${currentLocation - 1}`);
-        if (paper) {
-          paper.classList.remove("flipped");
-          paper.style.zIndex = numOfPapers - currentLocation + 1;
-        }
-        if (currentLocation === 2) closeBook(true);
-        if (currentLocation === maxLocation) openBook();
-        setCurrentLocation((prev) => prev - 1);
-      }
-    }
-  };
+  const go = useCallback((delta) => setPosition((p) => Math.max(0, Math.min(max, Math.min(p, max) + delta))), [max]);
 
   useEffect(() => {
-    if (isModalOpen) {
-      fetchRecipes();
-      if (!isMobile) goPrevPage && goPrevPage(1);
-    }
-  }, [isModalOpen]);
-
-  const cleanText = (text) =>
-    text.replace(/[^a-zA-ZÀ-ÿ0-9\s.,!?-]/g, "").trim();
-
-  const fetchRecipes = async () => {
-    try {
-      setLoading(true);
-      setError(null);
-      const response = await fetch(`${backendUrl}/get_recipes`, {
-        method: "GET",
-        credentials: "include",
-      });
-      if (!response.ok) {
-        throw new Error("Error al obtener recetas");
-      }
-      const data = await response.json();
-
-      const cleanedRecipes = data.recetas.map((recipe) => {
-        const parsedRecipe = parseRecipe(recipe.descripcion);
-        return {
-          ...recipe,
-          titulo: cleanText(recipe.titulo),
-          ingredientes: parsedRecipe.Ingredientes,
-          preparacion: parsedRecipe.Preparación,
-          consejos: parsedRecipe.Consejos,
-        };
-      });
-
-      const uniqueRecipes = Array.from(
-        new Map(cleanedRecipes.map((recipe) => [recipe.id, recipe])).values()
-      );
-
-      setRecipes(uniqueRecipes);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const parseRecipe = (text) => {
-    const sections = cleanText(text)
-      .split(/(Ingredientes|Preparación|Consejos)/g)
-      .map((section) => section.trim())
-      .filter((section) => section.length > 0);
-
-    const result = {
-      Ingredientes: "",
-      Preparación: "",
-      Consejos: "",
+    if (status !== 'ready') return undefined;
+    const onKey = (e) => {
+      if (e.key === 'ArrowRight') go(1);
+      if (e.key === 'ArrowLeft') go(-1);
     };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [status, go]);
 
-    let currentKey = "";
-    for (const section of sections) {
-      if (["Ingredientes", "Preparación", "Consejos"].includes(section)) {
-        currentKey = section;
-      } else if (currentKey) {
-        result[currentKey] += section;
-      }
-    }
+  let shift = '0%';
+  if (pos === sheetCount) shift = '100%';
+  else if (pos > 0) shift = '50%';
 
-    return result;
-  };
-
-  if (!isModalOpen) return null;
+  const label = isSpread
+    ? pos === 0
+      ? 'Tapa'
+      : pos === sheetCount
+        ? 'Contratapa'
+        : `Hoja ${pos} de ${sheetCount - 1}`
+    : `Página ${pos + 1} de ${singlePages.length}`;
 
   return (
-    <div className="modalOverlay" onClick={closeModal}>
-      <div className="modalContent" onClick={(e) => e.stopPropagation()}>
-        <div className="bookContainer">
-          <button id="prev-btn" onClick={goPrevPage}>
-            <i className="fa-solid fa-circle-arrow-left"></i>
+    <Modal title="Mis recetas guardadas" onClose={onClose} wide>
+      {status === 'loading' && <LoadingSpinner label="Abriendo tu recetario…" />}
+
+      {status === 'error' && (
+        <div className={styles.state}>
+          <Alert kind="error">{error}</Alert>
+          <button type="button" className={styles.retry} onClick={load}>
+            Reintentar
           </button>
+        </div>
+      )}
 
-          <div id="book" className={`book ${isMobile ? "mobile" : ""}`}>
-            {isMobile ? (
-              <div className="paper">
-                <div className="frontContent">
-                  <h3>{recipes[currentLocation - 1]?.titulo}</h3>
-                  <h4>Ingredientes:</h4>
-                  <p>{recipes[currentLocation - 1]?.ingredientes}</p>
-                  <h4>Preparación:</h4>
-                  <p>{recipes[currentLocation - 1]?.preparacion}</p>
-                  <h4>Consejos:</h4>
-                  <p>{recipes[currentLocation - 1]?.consejos}</p>
-                </div>
-              </div>
-            ) : (
-              recipes.reduce((acc, _, index, arr) => {
-                if (index % 2 === 0) {
-                  const frontRecipe = arr[index];
-                  const backRecipe = arr[index + 1];
+      {status === 'ready' && recipes.length === 0 && (
+        <p className={styles.empty}>Todavía no guardaste recetas. Generá una y tocá &quot;Guardar receta&quot;.</p>
+      )}
 
-                  acc.push(
+      {status === 'ready' && recipes.length > 0 && (
+        <>
+          <div className={styles.stage}>
+            {isSpread ? (
+              <div className={styles.book} style={{ transform: `translateX(${shift})` }}>
+                {Array.from({ length: sheetCount }, (_, i) => {
+                  const flipped = i < pos;
+                  return (
                     <div
-                      id={`p${Math.floor(index / 2) + 1}`}
-                      key={index}
-                      className="paper"
+                      key={i}
+                      className={`${styles.sheet} ${flipped ? styles.flipped : ''}`}
+                      style={{ zIndex: flipped ? i + 1 : sheetCount - i }}
                     >
-                      <div className="front">
-                        <div className="frontContent">
-                          <h3>{frontRecipe?.titulo}</h3>
-                          <h4>Ingredientes:</h4>
-                          <p>{frontRecipe?.ingredientes}</p>
-                          <h4>Preparación:</h4>
-                          <p>{frontRecipe?.preparacion}</p>
-                          <h4>Consejos:</h4>
-                          <p>{frontRecipe?.consejos}</p>
-                        </div>
+                      <div className={styles.face} aria-hidden={flipped}>
+                        <Page page={pages[2 * i]} />
                       </div>
-                      <div className="back">
-                        <div className="backContent">
-                          <h3>{backRecipe?.titulo}</h3>
-                          <h4>Ingredientes:</h4>
-                          <p>{backRecipe?.ingredientes}</p>
-                          <h4>Preparación:</h4>
-                          <p>{backRecipe?.preparacion}</p>
-                          <h4>Consejos:</h4>
-                          <p>{backRecipe?.consejos}</p>
-                        </div>
+                      <div className={`${styles.face} ${styles.backFace}`} aria-hidden={!flipped}>
+                        <Page page={pages[2 * i + 1]} />
                       </div>
                     </div>
                   );
-                }
-                return acc;
-              }, [])
+                })}
+              </div>
+            ) : (
+              <div className={styles.single}>
+                <Page page={singlePages[pos]} />
+              </div>
             )}
           </div>
-
-          <button id="next-btn" onClick={goNextPage}>
-            <i className="fa-solid fa-circle-arrow-right"></i>
-          </button>
-        </div>
-      </div>
-    </div>
+          <nav className={styles.nav} aria-label="Navegación del recetario">
+            <button type="button" className={styles.navBtn} onClick={() => go(-1)} disabled={pos === 0} aria-label="Página anterior">
+              <ArrowLeftIcon />
+            </button>
+            <span className={styles.label} aria-live="polite">
+              {label}
+            </span>
+            <button type="button" className={styles.navBtn} onClick={() => go(1)} disabled={pos === max} aria-label="Página siguiente">
+              <ArrowRightIcon />
+            </button>
+          </nav>
+        </>
+      )}
+    </Modal>
   );
-};
-
-export default Book;
+}
