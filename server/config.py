@@ -15,6 +15,8 @@ def _db_uri():
             if url.startswith(old):
                 url = "postgresql+psycopg://" + url[len(old):]
         return url
+    if os.environ.get("VERCEL"):  # FS de solo lectura: SQLite efimera hasta configurar DATABASE_URL
+        return "sqlite:////tmp/database.db"
     return "sqlite:///" + os.path.join(basedir, "database", "database.db")
 
 
